@@ -1,0 +1,10 @@
+- name: Etat attendu des noeuds web Oreade
+  hosts: web
+  gather_facts: true
+  tasks:
+    - name: Collecter l'etat des services
+      ansible.builtin.service_facts:
+
+    - name: Appliquer le role web
+      ansible.builtin.include_role:
+        name: web

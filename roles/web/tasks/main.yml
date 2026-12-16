@@ -1,0 +1,67 @@
+- name: Installer les paquets du front web
+  ansible.builtin.apt:
+    name:
+      - nginx
+      - curl
+      - iputils-arping
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Creer la racine web et le repertoire d'uploads
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - "{{ oreade_docroot }}"
+    - "{{ oreade_docroot }}/uploads"
+
+- name: Deposer la page applicative
+  ansible.builtin.template:
+    src: index.html.j2
+    dest: "{{ oreade_docroot }}/index.html"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Regler le nombre de connexions par worker nginx
+  ansible.builtin.lineinfile:
+    path: /etc/nginx/nginx.conf
+    regexp: '^\s*worker_connections\s+'
+    line: "\tworker_connections {{ oreade_worker_connections }};"
+    state: present
+  notify: Recharger nginx
+
+- name: Deposer la configuration du site
+  ansible.builtin.template:
+    src: oreade.conf.j2
+    dest: "/etc/nginx/sites-available/{{ oreade_site_name }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Recharger nginx
+
+- name: Activer le site Oreade
+  ansible.builtin.file:
+    src: "/etc/nginx/sites-available/{{ oreade_site_name }}"
+    dest: "/etc/nginx/sites-enabled/{{ oreade_site_name }}"
+    state: link
+  notify: Recharger nginx
+
+- name: Desactiver le site par defaut
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Recharger nginx
+
+- name: Interdire le demarrage de nginx par systemd (le cluster en a la charge)
+  ansible.builtin.systemd:
+    name: nginx
+    enabled: false
+
+- name: Controler la syntaxe de la configuration nginx produite
+  ansible.builtin.command: nginx -t
+  changed_when: false
