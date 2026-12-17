@@ -1,0 +1,3 @@
+# Fichier gere par Ansible (role monitoring)
+# L'agent Zabbix peut lire l'etat du cluster, et rien d'autre
+zabbix ALL=(root) NOPASSWD: /usr/sbin/crm_mon -1 --output-as=xml

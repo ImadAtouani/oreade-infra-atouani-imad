@@ -1,0 +1,4 @@
+- name: Redemarrer l'agent Zabbix
+  ansible.builtin.systemd:
+    name: zabbix-agent2
+    state: restarted

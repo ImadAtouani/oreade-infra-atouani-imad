@@ -1,0 +1,2 @@
+zabbix_server_ip: 192.168.56.10
+zabbix_release_deb: https://repo.zabbix.com/zabbix/7.0/debian/pool/main/z/zabbix-release/zabbix-release_latest_7.0+debian12_all.deb

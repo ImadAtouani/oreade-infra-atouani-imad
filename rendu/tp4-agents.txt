@@ -1,0 +1,11 @@
+=== TP4 / Lot 2 - Sondes du cluster interrogees depuis adm (2026-12-17 11:43:12)
+$ zabbix_get -s 192.168.56.11 -k cluster.nodes.online
+2
+$ zabbix_get -s 192.168.56.11 -k cluster.vip.local
+1
+$ zabbix_get -s 192.168.56.12 -k cluster.nodes.online
+2
+$ zabbix_get -s 192.168.56.12 -k cluster.vip.local
+0
+
+$ git log --oneline

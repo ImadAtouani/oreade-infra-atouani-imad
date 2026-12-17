@@ -1,0 +1,50 @@
+=== TP4 / Lot 1 - Installation du serveur Zabbix sur adm (2026-12-17 11:25:29)
+
+$ dpkg -l | grep zabbix / mariadb
+mariadb-server 1:10.11.19-0+deb12u1
+mariadb-server-core 1:10.11.19-0+deb12u1
+zabbix-agent2 1:7.0.32-2+debian12
+zabbix-frontend-php 1:7.0.32-2+debian12
+zabbix-get 1:7.0.32-2+debian12
+zabbix-nginx-conf 1:7.0.32-2+debian12
+zabbix-release 1:7.0-5+debian12
+zabbix-server-mysql 1:7.0.32-2+debian12
+zabbix-sql-scripts 1:7.0.32-2+debian12
+
+$ ss -lntp | grep -E ':(8080|10050|10051)'
+LISTEN 0      4096         0.0.0.0:10051      0.0.0.0:*    processus: zabbix_server
+LISTEN 0      511          0.0.0.0:8080       0.0.0.0:*    processus: nginx
+LISTEN 0      4096               *:10050            *:*    processus: zabbix_agent2
+LISTEN 0      4096            [::]:10051         [::]:*    processus: zabbix_server
+
+$ systemctl is-active zabbix-server zabbix-agent2 nginx php8.2-fpm mariadb
+active
+active
+active
+active
+active
+
+$ comptage des tables de la base zabbix
+203
+
+$ tail -n 20 /var/log/zabbix/zabbix_server.log
+ 13471:20261217:111635.084 server #47 started [snmp poller #1]
+ 13471:20261217:111635.085 thread started
+ 13473:20261217:111635.088 server #48 started [configuration syncer worker #1]
+ 13467:20261217:111635.090 thread started
+ 13475:20261217:111635.095 server #49 started [internal poller #1]
+ 13476:20261217:111635.100 server #50 started [proxy group manager #1]
+ 13469:20261217:111637.103 enabling Zabbix agent checks on host "Zabbix server": interface became available
+ 13405:20261217:111641.179 item "Zabbix server:zabbix[process,ipmi poller,avg,busy]" became not supported: No "ipmi poller" processes started.
+ 13405:20261217:111642.191 item "Zabbix server:zabbix[process,java poller,avg,busy]" became not supported: No "java poller" processes started.
+ 13405:20261217:111647.164 item "Zabbix server:zabbix[process,snmp trapper,avg,busy]" became not supported: No "snmp trapper" processes started.
+ 13405:20261217:111647.164 item "Zabbix server:zabbix[process,ipmi manager,avg,busy]" became not supported: No "ipmi manager" processes started.
+ 13405:20261217:111648.180 item "Zabbix server:zabbix[process,vmware collector,avg,busy]" became not supported: No "vmware collector" processes started.
+ 13469:20261217:111650.084 Zabbix agent item "system.cpu.util[,system]" on host "Zabbix server" failed: first network error, wait for 15 seconds
+ 13405:20261217:111655.211 item "Zabbix server:zabbix[vmware,buffer,pused]" became not supported: No "vmware collector" processes started.
+ 13410:20261217:111658.247 item "Zabbix server:zabbix[process,report writer,avg,busy]" became not supported: No "report writer" processes started.
+ 13410:20261217:111659.263 item "Zabbix server:zabbix[process,report manager,avg,busy]" became not supported: No "report manager" processes started.
+ 13469:20261217:111705.106 resuming Zabbix agent checks on host "Zabbix server": connection restored
+ 13405:20261217:111728.391 item "Zabbix server:zabbix[connector_queue]" became not supported: connector is not initialized: please check "StartConnectors" configuration parameter
+ 13405:20261217:111729.419 item "Zabbix server:zabbix[process,connector manager,avg,busy]" became not supported: No "connector manager" processes started.
+ 13414:20261217:111730.518 item "Zabbix server:zabbix[process,connector worker,avg,busy]" became not supported: No "connector worker" processes started.
