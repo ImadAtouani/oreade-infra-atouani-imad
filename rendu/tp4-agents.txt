@@ -9,3 +9,7 @@ $ zabbix_get -s 192.168.56.12 -k cluster.vip.local
 0
 
 $ git log --oneline
+50a0777 Role monitoring : agent Zabbix 2 et sondes du cluster (nodes.online, vip.local)
+45115a2 Secret cluster chiffre
+5b98372 OreadeTrack 1.1 - rolling update
+0acc41f Role web Oreade - etat de reference v1.0
