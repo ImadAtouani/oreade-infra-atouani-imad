@@ -1,0 +1,4 @@
+$ curl -s --max-time 3 http://192.168.56.100/health; echo; date '+%F %T'
+ok
+
+2026-12-17 12:58:16

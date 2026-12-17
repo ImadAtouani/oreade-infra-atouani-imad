@@ -1,0 +1,73 @@
+$ pcs config
+Cluster Name: oreade-ha
+Corosync Nodes:
+ n1 n2
+Pacemaker Nodes:
+ n1 n2
+
+Resources:
+  Group: oreade_web
+    Resource: oreade_vip (class=ocf provider=heartbeat type=IPaddr2)
+      Attributes: oreade_vip-instance_attributes
+        cidr_netmask=24
+        ip=192.168.56.100
+        nic=enp0s8
+      Operations:
+        monitor: oreade_vip-monitor-interval-10s
+          interval=10s
+          timeout=20s
+        start: oreade_vip-start-interval-0s
+          interval=0s
+          timeout=20s
+        stop: oreade_vip-stop-interval-0s
+          interval=0s
+          timeout=20s
+    Resource: oreade_nginx (class=systemd type=nginx)
+      Meta Attributes: oreade_nginx-meta_attributes
+        failure-timeout=120s
+        migration-threshold=2
+      Operations:
+        monitor: oreade_nginx-monitor-interval-15s
+          interval=15s
+          timeout=30s
+        start: oreade_nginx-start-interval-0s
+          interval=0s
+          timeout=60s
+        stop: oreade_nginx-stop-interval-0s
+          interval=0s
+          timeout=60s
+
+Stonith Devices:
+Fencing Levels:
+
+Location Constraints:
+  Resource: oreade_web
+    Enabled on:
+      Node: n1 (score:50) (id:location-oreade_web-n1-50)
+Ordering Constraints:
+Colocation Constraints:
+Ticket Constraints:
+
+Alerts:
+ No alerts defined
+
+Resources Defaults:
+  Meta Attrs: rsc_defaults-meta_attributes
+    resource-stickiness=100
+Operations Defaults:
+  No defaults set
+
+Cluster Properties:
+ cluster-infrastructure: corosync
+ cluster-name: oreade-ha
+ dc-version: 2.1.5-a3f44794f94
+ have-watchdog: false
+ last-lrm-refresh: 1797328576
+ no-quorum-policy: ignore
+ stonith-enabled: false
+
+Tags:
+ No tags defined
+
+Quorum:
+  Options:

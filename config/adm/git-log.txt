@@ -1,0 +1,7 @@
+$ git log --oneline
+33230f0 Rendu lot 3 : supervision du service (alerts.log, reponses, captures)
+d76c0fe Rendu lots 1 et 2 : tp4-install, tp4-agents
+50a0777 Role monitoring : agent Zabbix 2 et sondes du cluster (nodes.online, vip.local)
+45115a2 Secret cluster chiffre
+5b98372 OreadeTrack 1.1 - rolling update
+0acc41f Role web Oreade - etat de reference v1.0

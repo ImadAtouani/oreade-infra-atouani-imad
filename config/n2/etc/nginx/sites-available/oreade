@@ -1,0 +1,18 @@
+# Fichier gere par Ansible - toute modification locale sera ecrasee
+server {
+    listen 80 default_server;
+    server_name _;
+    root /var/www/oreade;
+    index index.html;
+    add_header X-Served-By $hostname always;
+    add_header X-App-Version "1.1" always;
+
+    location /health {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+    location /uploads/ {
+        autoindex on;
+    }
+}

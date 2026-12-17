@@ -1,0 +1,7 @@
+$ ansible-playbook site.yml --check
+ok: [n2]
+
+PLAY RECAP *********************************************************************
+n1                         : ok=17   changed=0    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
+n2                         : ok=17   changed=0    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
+

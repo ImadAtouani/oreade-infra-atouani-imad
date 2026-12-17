@@ -1,0 +1,32 @@
+$ pcs status --full
+Cluster name: oreade-ha
+Status of pacemakerd: 'Pacemaker is running' (last updated 2026-12-17 12:58:14 +01:00)
+Cluster Summary:
+  * Stack: corosync
+  * Current DC: n1 (1) (version 2.1.5-a3f44794f94) - partition with quorum
+  * Last updated: Thu Dec 17 12:58:15 2026
+  * Last change:  Thu Dec 17 12:34:35 2026 by root via cibadmin on n1
+  * 2 nodes configured
+  * 2 resource instances configured
+
+Node List:
+  * Node n1 (1): online, feature set 3.16.1
+  * Node n2 (2): online, feature set 3.16.1
+
+Full List of Resources:
+  * Resource Group: oreade_web:
+    * oreade_vip	(ocf:heartbeat:IPaddr2):	 Started n1
+    * oreade_nginx	(systemd:nginx):	 Started n1
+
+Migration Summary:
+
+Tickets:
+
+PCSD Status:
+  n1: Online
+  n2: Online
+
+Daemon Status:
+  corosync: active/enabled
+  pacemaker: active/enabled
+  pcsd: active/enabled
