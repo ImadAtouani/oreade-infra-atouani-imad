@@ -1,0 +1,2 @@
+10:28:25 n2 | ORE-2042 INJECTION : nftables sur n2 bloque Corosync (udp 5405) en entree et en sortie
+10:33:56 n2 | ORE-2042 CORRECTION : suppression de la table nft inet ore2042 sur n2

@@ -20,6 +20,22 @@ Pour le collègue d'astreinte qui connaît Linux mais pas ce lab. Une fiche par 
   la cause. Noter l'heure (`date`) avant chaque action importante.
 - Ordre des vérifications (du client vers le système) : client → ressource cluster → appartenance/quorum → réseau →
   service local → système → conformité Ansible.
+- Les problèmes Zabbix qui ne commencent pas par `OreadeTrack :` (`/etc/passwd has been changed`, `Number of installed
+  packages has been changed`, `has been restarted`…) viennent du modèle Linux : ils ne préviennent pas l'astreinte et
+  ne sont pas la cause d'une panne du service. Ne pas s'y arrêter.
+
+## Signalement client sans alerte (« le site est en panne, mais tout est vert »)
+
+*Ajouté après ORE-2041.* Un client se plaint alors que Zabbix ne montre aucun problème `OreadeTrack`.
+1. **Ne pas croire le vert : reproduire.** Depuis adm : `curl -sv --max-time 3 http://192.168.56.100/` et
+   `curl -s -o /dev/null -w '%{http_code}\n'` sur `/`, `/health`, `/uploads/`. Noter quels chemins échouent et le code.
+2. Suivre ensuite la même bissection que la fiche « VIP ne repond plus » : cluster (`pcs status`, failcount), quorum,
+   puis **service local sur le nœud actif** : `curl 127.0.0.1/` (le problème se reproduit-il en local ?) et
+   `sudo tail /var/log/nginx/error.log` (droits, fichier absent, erreur de configuration).
+3. Terminer par la conformité : `ansible-playbook site.yml --check --diff` montre une modification faite à la main.
+
+Corriger par `ansible-playbook site.yml --limit <noeud>`, jamais par un `chmod` ou une édition à la main sur le nœud.
+Puis signaler le trou de supervision : chaque « tout est vert » est un contrôle qui manque.
 
 ---
 
@@ -46,6 +62,37 @@ oreade_web` si le groupe a été désactivé ; `pcs resource clear oreade_web` p
 `pcs cluster stop --all`, restaurer un snapshot.
 **Escalade** : responsable d'exploitation Oréade (niveau 2) si le service n'est pas rétabli au bout de 15 minutes, et
 tout de suite si `pcs status` montre les deux nœuds OFFLINE.
+
+---
+
+## Alerte : OreadeTrack : la page d'accueil repond en erreur (code X) — sévérité High
+
+*Fiche ajoutée après ORE-2041.* Item `oreade.vip.http.code` (code HTTP de `http://192.168.56.100/` vu depuis adm),
+déclencheur `count(/Zabbix server/oreade.vip.http.code,2m,"ne","200")>=2`.
+
+**Ce que ça veut dire** : le site répond, mais la page d'accueil renvoie une erreur (403, 404, 5xx) au moins deux fois
+en deux minutes.
+**Impact client probable** : service coupé pour les clients (ou un appel sur deux si l'erreur est intermittente), alors
+que la VIP, le cluster et `/health` peuvent rester verts.
+**Premières vérifications** :
+1. Depuis adm, plusieurs fois : `curl -s -o /dev/null -w '%{http_code}\n' http://192.168.56.100/` → `200` à chaque
+   fois. Erreur permanente ou une fois sur deux ? Quel nœud sert : `curl -sI … | grep -i x-served-by`.
+2. Sur le nœud actif : `curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1/` (même code en local = problème
+   du nœud, pas de la VIP) et `sudo tail -n 20 /var/log/nginx/error.log`.
+3. Fichiers et configuration : `stat -c '%a %U:%G' /var/www/oreade/index.html` → `644 root:root` ; `sudo nginx -T`
+   (une directive inconnue, un `return 503`, un `split_clients` ?).
+4. Conformité depuis adm : `ansible-playbook site.yml --check --diff` → `changed=0` attendu.
+5. *Ajouté après ORE-2043* — erreur **intermittente** (un coup sur deux) sur tous les chemins avec le cluster vert :
+   chercher dans la configuration chargée `sudo nginx -T | grep -nE 'return|split_clients|limit_'`, comparer avec
+   l'autre nœud (`grep` sur le même fichier) et dater la modification (`stat -c %y /etc/nginx/sites-available/oreade`).
+
+**Actions autorisées** : `ansible-playbook site.yml --limit <noeud>` pour remettre l'état du dépôt ; vérifier ensuite
+le code 200 et la résolution de l'alerte (elle se résout environ 2 minutes après la dernière erreur, durée de la
+fenêtre du déclencheur).
+**À ne surtout pas faire** : corriger à la main (chmod, édition de fichier) ; redémarrer nginx ou basculer « pour
+voir » (le nœud passif a peut-être le même défaut, et on perd l'état à diagnostiquer).
+**Escalade** : niveau 2 au bout de 15 minutes si le code n'est pas revenu à 200, ou tout de suite si Ansible ne trouve
+aucun écart (cause inconnue).
 
 ---
 
@@ -85,9 +132,18 @@ nœud qui porte le service, désactiver la supervision.
    `sudo timeout 20 tcpdump -ni enp0s8 udp port 5405` (aucun paquet de l'autre nœud = Corosync coupé).
 4. `ip -br link` : l'interface `enp0s8` est-elle `UP` sur les deux nœuds ?
 
+5. *Ajouté après ORE-2042* — preuve immédiate depuis adm :
+   `sudo arping -c 4 -I enp0s8 192.168.56.100 | grep -oE '\[[0-9A-F:]+\]' | sort | uniq -c` → **une seule MAC**
+   attendue ; deux MAC = deux porteurs.
+6. *Ajouté après ORE-2042* — lire `tcpdump` : il montre les paquets entrants **avant** le pare-feu et les sortants
+   **après**. Si un nœud reçoit les paquets 5405 de l'autre mais n'en émet aucun, le filtrage est sur ce nœud.
+
 **Actions autorisées** : **d'abord réparer le lien** (retirer la règle de pare-feu, remettre l'interface) : le cluster
-se reforme et Pacemaker ne garde qu'un porteur. Vérifier ensuite `Online: [ n1 n2 ]`, une seule VIP sur le réseau,
-`curl` → `ok`. Si un nœud garde la VIP après la reformation : `sudo pcs resource cleanup oreade_web`.
+se reforme et Pacemaker ne garde qu'un porteur. Vérifier que la règle n'est pas persistante (`/etc/nftables.conf`).
+**Une coupure de quelques secondes est normale** pendant la reformation (journal : `might be active on 2 nodes
+(attempting recovery)`, Pacemaker arrête le groupe des deux côtés puis le redémarre sur un seul) : ne pas intervenir
+pendant ce temps. Vérifier ensuite `Online: [ n1 n2 ]`, une seule VIP sur le réseau (arping : une seule MAC),
+`curl` → `ok`. Si une ressource reste en échec après la reformation : `sudo pcs resource cleanup oreade_web`.
 **À ne surtout pas faire** : redémarrer un nœud ou une VM (on perd les preuves et on risque d'aggraver),
 `ip addr del` de la VIP à la main sans comprendre la cause, `pcs cluster stop --all`.
 **Escalade** : niveau 2 **immédiatement** (incident Disaster, risque sur les données), en continuant le diagnostic.

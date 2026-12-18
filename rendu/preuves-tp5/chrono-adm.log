@@ -1,0 +1,12 @@
+10:13:20 adm | ORE-2041 debut diagnostic : appel client 'le site est en panne, mais tout est vert'
+10:16:06 adm | ORE-2041 bissection : couches cluster, quorum, service local
+10:17:08 adm | ORE-2041 hypothese : droits de index.html modifies sur n1, nginx (www-data) ne peut plus le lire
+10:19:08 adm | ORE-2041 CORRECTION : ansible-playbook site.yml --limit n1 (remet mode 0644 sur index.html)
+10:19:35 adm | ORE-2041 verification
+10:30:15 adm | ORE-2042 debut diagnostic : alertes Zabbix 'split-brain suspecte' (10:29:03) et 'cluster degrade' (10:29:00)
+10:31:47 adm | ORE-2042 bissection : appartenance corosync et reseau entre n1 et n2
+10:34:57 adm | ORE-2042 verification apres suppression de la regle
+10:42:43 adm | ORE-2043 alerte Zabbix 'page d'accueil repond en erreur (code 503)' a 10:40:05 ; constat et bissection
+10:44:29 adm | ORE-2043 hypothese : derive manuelle de sites-available/oreade sur n1 (split_clients 50% -> 503) ; test par --check --diff
+10:46:13 adm | ORE-2043 CORRECTION : ansible-playbook site.yml --limit n1 (remet sites-available/oreade du depot, recharge nginx)
+10:46:48 adm | ORE-2043 verification
